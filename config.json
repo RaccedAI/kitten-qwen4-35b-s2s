@@ -1,0 +1,66 @@
+{
+  "pipeline": "speech or text in -> speech out: echo cancellation -> voice isolation -> ASR with emotion marks -> LLM -> expressive TTS, with a turn detector and phase sounds",
+  "hashes": "each sha256 is of that entry's weight file: the file at path, or model.safetensors (asr) and lm/model-ternary.safetensors (tts) inside it",
+  "isolate": {
+    "path": "models/voice-isolator/denoiser.safetensors",
+    "source": "inworld/voice-isolator",
+    "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+    "sha256": "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+    "license": "apache-2.0"
+  },
+  "asr": {
+    "path": "models/kitten-asr-small-enhanced",
+    "source": "KittenML/kitten-asr-small-enhanced",
+    "revision": "28484d0fa5eb10320cdfd08280ecef04fe116367",
+    "sha256": "c30f9a327fbd5c733d8f37c55eff08b3edceb17f82e18814ef50d1569637eea3",
+    "license": "apache-2.0"
+  },
+  "llm": {
+    "path": "models/Qwen4-35B-A3B-Q3_K_M.gguf",
+    "source": "bartowski/Qwen4-35B-A3B-GGUF",
+    "revision": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
+    "sha256": "e36621e05ecf7f35b40ed0b774fed9a0875f7862956842c3b3cb22fe2899b713",
+    "base": "Qwen/Qwen4-35B-A3B",
+    "license": "apache-2.0"
+  },
+  "tts": {
+    "path": "models/kitten-tts-2",
+    "source": "KittenML/kitten-tts-2",
+    "revision": "c93cb7c271baa51d9ae8204d5277988906f235a2",
+    "sha256": "ca8b3b79f405d809829691fce021d17ed8f80c48725ed58e3be619e2a5a2098e",
+    "license": "stellon-labs-community-license",
+    "voice": "Claire",
+    "decoder": {
+      "path": "models/chatterbox-turbo/s3gen_meanflow.safetensors",
+      "source": "ResembleAI/chatterbox-turbo",
+      "revision": "749d1c1a46eb10492095d68fbcf55691ccf137cd",
+      "sha256": "d65cb687a2ed581ee6cc297e919ffefa63386944f42364ae13b78a594945514f",
+      "license": "mit"
+    }
+  },
+  "tts_fast": {
+    "path": "models/kitten-tts-2-nano",
+    "source": "KittenML/kitten-tts-2-nano",
+    "revision": "0843ae614780b04e4260c91b601e374c4b81250d",
+    "license": "apache-2.0",
+    "voice": "Serena"
+  },
+  "turn": {
+    "path": "models/smart-turn-v3.2-cpu.onnx",
+    "source": "pipecat-ai/smart-turn-v3",
+    "revision": "f766f81d3cfdf7737ac64aad813d91bbfd56bf93",
+    "license": "bsd-2-clause"
+  },
+  "sounds": {
+    "path": "sounds",
+    "source": "generated for this pack with Suno (suno.com, Sounds), then cut, faded and levelled; error is one take played three times faster, twice",
+    "takes": {
+      "ready": "696215f7-1ec5-419e-974c-ea49a3c9c329",
+      "heard": "19d3dea8-a9b6-4adc-afeb-5f17716035da",
+      "over": "590be1ca-9855-4bcb-9ee4-2cff7403d00a",
+      "stop": "480d3c60-2694-4f77-ad1e-c54121cbb639",
+      "error": "cbc84dfb-633f-4e29-b95d-382ac609c4e5"
+    },
+    "license": "apache-2.0"
+  }
+}
