@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitten-qwen voice demo</title>
+<meta name="claude:search" content="A recording stage for a voice assistant demo: the kitten-qwen cat logo animates as the assistant listens, thinks and speaks, beside a large transcript of the conversation. Press play to replay a sample conversation about GTA 6 with an interruption, a pause and a noisy room, or follow a running session live from the desktop app. A clean white video frame with cyan and violet sound bars, like a voice mode screen or a podcast visualizer.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a2468;--bot:#4b43d6;--indigo:#5b54e5;--violet:#a37ded;--cyan:#3fa9e0;--sky:#7cbce6;--pink:#e5739b;--muted:#6b6894;--lav:#f1efff;--line:#e7e4fb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 Lexend,"Avenir Next",system-ui,sans-serif;overflow:hidden}
+main{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(16px,3.5vw,64px);padding:clamp(16px,5vh,56px) max(16px,4.5vw) clamp(76px,11vh,104px)}
+#face{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+#logo{position:relative;width:min(100%,82vh);aspect-ratio:1560/1088}
+#logo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#emblem{position:absolute;left:13.846%;top:0;width:72.308%;height:100%;container-type:size}
+.crop{position:relative;overflow:hidden}
+.crop img{position:absolute;display:block;max-width:none}
+#emblem .crop{position:absolute;inset:0;-webkit-mask-image:radial-gradient(circle at 49.96% 50%,#000 58cqw,transparent 62cqw);mask-image:radial-gradient(circle at 49.96% 50%,#000 58cqw,transparent 62cqw)}
+#emblem img{width:177.305%;left:-38.652%;top:-24.449%}
+#mark{width:min(64%,54vh);aspect-ratio:1548/430;margin-top:clamp(2px,1vh,12px)}
+#mark img{width:129.199%;left:-14.599%;top:-325.581%}
+.lid{position:absolute;top:45.22%;height:10.66%;background:#fff;border-radius:50%;transform:scaleY(0);transform-origin:50% 0;box-shadow:inset 0 -.6cqw 0 #2b2470}
+.lid.l{left:29.43%;width:14.45%}.lid.r{left:56.03%;width:14.54%}
+.blink .lid{animation:blink .24s ease-in-out}
+@keyframes blink{40%,60%{transform:scaleY(1)}}
+#waves path{fill:none;stroke:var(--c);stroke-width:14;stroke-linecap:round;transition:stroke .35s}
+.hearing #waves path{stroke:var(--cyan)}
+.thinking #waves path{stroke:var(--violet)}
+.stopped #waves path,.error #waves path{stroke:var(--pink)}
+#rings circle,#spin,#flash{fill:none;transform-box:fill-box;transform-origin:center}
+#rings{opacity:0;transition:opacity .5s}
+.speaking #rings{opacity:1}
+#rings circle{stroke:var(--indigo);stroke-width:5;animation:ring 2.1s linear infinite}
+#rings circle:nth-child(2){animation-delay:-.7s}
+#rings circle:nth-child(3){animation-delay:-1.4s}
+@keyframes ring{from{transform:scale(1);opacity:.4}to{transform:scale(1.22);opacity:0}}
+#spin{stroke:var(--violet);stroke-width:7;stroke-dasharray:28 52;stroke-linecap:round;opacity:0;transition:opacity .4s;animation:spin 3s linear infinite}
+.thinking #spin{opacity:.85}
+@keyframes spin{to{transform:rotate(360deg)}}
+#flash{stroke:var(--pink);stroke-width:16;opacity:0}
+.stopped #flash{animation:flash .6s ease-out}
+@keyframes flash{from{opacity:.9;transform:scale(.97)}to{opacity:0;transform:scale(1.22)}}
+#state{display:inline-flex;align-items:center;gap:10px;margin:clamp(8px,2.2vh,24px) 0 0;padding:9px 18px;border-radius:99px;background:var(--lav);font-size:17px;font-weight:500}
+#state b{width:10px;height:10px;border-radius:50%;background:var(--dot,#c9c5ee)}
+.listening{--dot:var(--sky)}.hearing{--dot:var(--cyan)}.thinking{--dot:var(--violet)}.speaking{--dot:var(--indigo)}.stopped,.error{--dot:var(--pink)}
+.hearing #state b,.thinking #state b,.speaking #state b{animation:beat 1s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.5)}}
+#talk{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 24%);mask-image:linear-gradient(transparent,#000 24%)}
+.turn{margin-top:clamp(14px,2.6vh,30px);animation:up .35s ease-out both}
+.turn:not(:nth-last-child(-n+2 of .turn)){opacity:.4;transition:opacity .6s}
+.who{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;font-weight:500;color:var(--muted)}
+.said{margin:0;font-size:clamp(20px,1.1vw + 1.7vh,36px);line-height:1.34}
+.bot .said{color:var(--bot)}
+.tk{transition:opacity .2s}
+.bot .tk{opacity:0}
+.bot .tk.on{opacity:1}
+.chip{display:inline-block;margin:0 .1em;padding:.32em .62em;border-radius:99px;font-size:max(13px,.48em);font-weight:500;line-height:1;vertical-align:.3em;background:var(--lav);color:var(--bot)}
+.you .chip{background:#e3f3fb;color:#1f6288}
+.em{font-weight:600}
+.pause{color:#aaa7cc}
+.dash{color:var(--pink)}
+.chip.int{background:#fde8ef;color:#a12f5a}
+.meta{font-size:13px;font-weight:400;padding:3px 10px;border-radius:99px;background:#f4f4f7}
+.note{margin:clamp(12px,2vh,24px) 0 0;font-size:15px;color:var(--muted)}
+.err{color:#a12f5a}
+.hint{margin:0;max-width:30em;font-size:clamp(17px,.6vw + 1.2vh,22px);color:var(--muted)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+#bar{position:fixed;left:50%;bottom:clamp(10px,2.4vh,22px);transform:translateX(-50%);z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;width:max-content;max-width:calc(100% - 32px);padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(42,36,104,.08);transition:opacity .4s}
+.idle #bar{opacity:0;pointer-events:none}
+.idle{cursor:none}
+button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:500 15px/1 inherit;font-family:inherit;cursor:pointer}
+button svg{width:18px;height:18px;fill:currentColor}
+#play{background:var(--indigo);border-color:var(--indigo);color:#fff}
+#again,#full{padding:0;width:44px;justify-content:center}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:44px;width:15em;padding:0 12px;border:1px solid var(--line);border-radius:12px;font:16px inherit;font-family:inherit;color:var(--ink)}
+#clock{font-size:15px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#note,#status{max-width:26em;font-size:13px;line-height:1.35;color:var(--muted)}
+[hidden]{display:none!important}
+@media (max-width:760px),(max-aspect-ratio:4/5){
+main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px}
+#logo{width:min(100%,50vh)}
+#mark{width:min(60%,32vh)}
+.said{font-size:clamp(18px,4.6vw,30px)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="stage" class="off">
+  <section id="face">
+    <div id="logo">
+      <svg viewBox="220 266 1560 1088" aria-hidden="true">
+        <g id="rings"><circle cx="999.5" cy="810" r="640"/><circle cx="999.5" cy="810" r="640"/><circle cx="999.5" cy="810" r="640"/></g>
+        <circle id="spin" cx="999.5" cy="810" r="690"/>
+        <circle id="flash" cx="999.5" cy="810" r="650"/>
+        <g id="waves"></g>
+      </svg>
+      <div id="emblem"><div class="crop"><img src="logo.webp" alt=""></div><i class="lid l"></i><i class="lid r"></i></div>
+    </div>
+    <div id="mark" class="crop"><img src="logo.webp" alt="kitten-qwen, voice-to-voice LLM"></div>
+    <p id="state"><b></b><span id="label">Press play</span></p>
+  </section>
+  <section id="talk"><div id="log" aria-live="polite"></div></section>
+</main>
+<nav id="bar">
+  <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="ico" d="M8 5v14l11-7z"/></svg><span id="playtxt">Play</span></button>
+  <button id="again" aria-label="Start again" title="Start again (R)"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+  <span id="clock">0:00</span>
+  <span id="note">Replay of a session the pipeline held in real time on an M1 Pro. The user's lines are scripted and voiced by KittenTTS 2; the room is simulated.</span>
+  <input id="path" hidden aria-label="Event file to follow" value="/tmp/s2s-events.jsonl" spellcheck="false">
+  <button id="follow" hidden>Follow live</button>
+  <button id="install" hidden>Install as app for live mode</button>
+  <span id="status"></span>
+  <button id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+  <claude-share></claude-share>
+</nav>
+<audio id="audio" src="session.wav" preload="auto"></audio>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const norm = (v) => clamp((20 * Math.log10((+v || 0) + 1e-9) + 55) / 45);  // RMS -> 0..1: -55 to -10 dBFS
+const PATH = '/tmp/s2s-events.jsonl';
+
+// The replay: a session demo/render.py had the pipeline hold in real time (session.wav) and the S2S_EVENTS of that run
+// (session.jsonl, t in seconds of the clip). The user's lines are scripted; the replies are the pipeline's own.
+let REPLAY = [];
+fetch('session.jsonl').then((r) => r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))).then((text) => {
+  REPLAY = text.split('\n').filter(Boolean).map((line) => JSON.parse(line)).sort((a, b) => a.t - b.t);
+}).catch((e) => status('The replay could not load: ' + e.message));
+const HINT = 'Press play to replay a conversation about GTA 6: with an interruption, a pause mid-sentence and a noisy room.';
+const WAIT = `Waiting for the conversation. In a terminal: S2S_EVENTS=${PATH} bash run.sh`;
+const LABELS = {off: 'Press play', wait: 'Waiting for run.sh', loading: 'Loading models', listening: 'Listening',
+  hearing: 'Hearing you', thinking: 'Thinking', speaking: 'Speaking', stopped: 'Stopped, listening',
+  error: 'Turn failed, say it again'};
+
+// The logo's sound bars, outside in: x of the ends, ink height, bulge, colour (in logo.webp's pixels, left side).
+const SHAPE = [[237.5, 16, 0, '#7cbce6'], [262, 30, 0, '#7cbce6'], [288, 68, 0, '#76b0ea'], [315, 120, 0, '#7e9cee'],
+  [357.5, 236, 17.5, '#a37ded'], [378, 165, 13, '#9a86ec'], [398, 110, 10, '#8d8eea'], [420.5, 56, 5, '#8597e6']];
+const BARS = [];
+for (const dir of [1, -1]) SHAPE.forEach(([x, h, b, c], j) => {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.style.setProperty('--c', c);
+  $('#waves').append(p);
+  BARS.push({p, x: dir > 0 ? x : 1999 - x, len: h - 14, b: b * dir, j, side: dir, last: -1});
+});
+const bar = (o, len) => {
+  if (Math.abs(len - o.last) < 0.5) return;
+  o.last = len;
+  const k = o.len ? len / o.len : 1;
+  o.p.setAttribute('d', `M${o.x} ${814 - len / 2}Q${o.x - 2 * o.b * k} 814 ${o.x} ${814 + len / 2}`);
+};
+
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const tok = (cls, text) => el('span', ('tk ' + cls).trim(), text);
+// The recognizer's marks ([Happy]..[/Happy], [Pause_long], ((word)), (word)) and the LLM's ([excited], <laugh>,
+// (((word)))) become chips, pause dots and bold words. Text from the event file stays text: textContent only.
+const TOK = /\[(\/?)([A-Za-z_]+)\]|<(\w+)>|\({2,}([^()]+?)\){2,}|\(([^()]{1,40})\)|([^\s\[<(]+|\S)/g;
+function words(text, who) {
+  const out = [];
+  for (const m of String(text).matchAll(TOK)) {
+    if (m[2] != null) {
+      if (!m[1]) out.push(/^pause/i.test(m[2]) ? tok('pause', '·') : tok('chip', m[2].replace(/_/g, ' ').toLowerCase()));
+    } else if (m[3] != null) out.push(tok('chip', m[3].toLowerCase()));
+    else if (m[4] != null) m[4].split(/\s+/).forEach((w) => w && out.push(tok('em', w)));
+    else if (m[5] == null) out.push(tok('', m[6]));
+    else if (who === 'you') m[5].split(/\s+/).forEach((w) => w && out.push(tok('em', w)));  // (word), (two words)
+    else out.push(tok('', `(${m[5]})`));
+  }
+  return out;
+}
+const put = (parent, toks) => toks.forEach((n, i) => parent.append(...(i ? [' ', n] : [n])));
+
+const log = $('#log');
+let S;
+function reset(hint) {
+  S = {on: false, loading: false, thinking: false, heardAt: -9, stopAt: -9, errAt: -9, speakEnd: -9,
+    mic: 0, out: 0, sent: null, bot: null, first: null};
+  log.replaceChildren();
+  if (hint) log.append(el('p', 'hint', hint));
+}
+function turn(kind, who) {
+  log.querySelector('.hint')?.remove();
+  const t = el('div', 'turn ' + kind), said = el('p', 'said');
+  t.append(el('p', 'who', who), said);
+  log.append(t);
+  return said;
+}
+function reveal(t) {  // the words of the sentence being spoken, as far as its audio has got
+  const q = S.sent;
+  if (!q) return;
+  const k = clamp(Math.ceil(q.toks.length * (t - q.t0) / q.s), 0, q.toks.length);
+  for (let i = q.k; i < k; i++) q.toks[i].classList.add('on');
+  q.k = Math.max(q.k, k);
+}
+function finish() {
+  S.sent?.toks.forEach((n) => n.classList.add('on'));
+  S.sent = null;
+}
+function cut(t) {  // talked over: keep what was heard, as the pipeline's history does
+  const q = S.sent;
+  if (!q) return;
+  reveal(t);
+  if (q.k < q.toks.length || t < S.speakEnd) {
+    q.toks.slice(q.k).forEach((n) => n.remove());
+    q.span.append(' ', tok('on dash', '—'), ' ', tok('on chip int', 'interrupted'));
+  }
+  S.sent = null;
+}
+function say(ev, t) {
+  S.on = true;
+  S.thinking = false;
+  finish();
+  if (!S.bot) {
+    S.bot = turn('bot', 'kitten-qwen');
+    if (S.first != null) first(S.first);
+  } else S.bot.append(' ');
+  const span = el('span', 'sent'), toks = words(ev.text, 'bot');
+  put(span, toks);
+  S.bot.append(span);
+  S.sent = {span, toks, t0: t, s: Math.max(+ev.s || 0, 0.1), k: 0};
+  S.speakEnd = t + S.sent.s;
+}
+function first(s) {  // the reply's latency, on its label; it comes just after its first sentence starts playing
+  if (!S.bot || S.bot.dataset.first) return void (S.first = s);
+  S.bot.previousSibling.append(el('span', 'meta', `first audio ${(+s).toFixed(2)} s after you stopped`));
+  S.bot.dataset.first = 1;
+  S.first = null;
+}
+// One event of the conversation, in S2S_EVENTS' schema (s2s.py, emit()), at time t on the current clock.
+function handle(ev, t) {
+  switch (ev.e) {
+    case 'loading': reset(); S.loading = true; break;
+    case 'ready': S.loading = false; S.on = true; break;
+    case 'commit': S.thinking = true; break;
+    case 'you': {
+      S.on = true;
+      finish();
+      S.bot = null;
+      const said = turn('you', ev.typed ? 'You, typed' : 'You');
+      put(said, words(ev.text, 'you'));
+      if (ev.took?.[0] > 0) said.previousSibling.append(el('span', 'meta', `background removed in ${(+ev.took[0]).toFixed(1)} s`));
+      S.thinking = true;
+      break;
+    }
+    case 'first': first(ev.s); break;
+    case 'say': say(ev, t); break;
+    case 'barge': cut(t); S.stopAt = t; S.thinking = false; S.speakEnd = -9; break;
+    case 'mic': S.mic = Math.max(S.mic, norm(ev.v)); if (ev.p >= 0.5) S.heardAt = t; break;
+    case 'out': S.out = Math.max(S.out, norm(ev.v)); break;
+    case 'error': finish(); log.append(el('p', 'note err', 'Turn failed: ' + ev.text)); S.errAt = t; S.thinking = false; break;
+    case 'summary': log.append(el('p', 'note', `Earlier turns summarized: about ${ev.before} → ${ev.after} tokens`)); break;
+  }
+}
+function state(t) {
+  if (S.loading) return 'loading';
+  if (!S.on) return mode === 'replay' ? 'off' : 'wait';
+  if (t - S.errAt < 2.5) return 'error';
+  if (t - S.stopAt < 0.6) return 'stopped';
+  if (t - S.heardAt < 0.3) return 'hearing';
+  if (t < S.speakEnd + 1.5) return 'speaking';  // and in the gap while its next sentence is still being synthesized
+  return S.thinking ? 'thinking' : 'listening';
+}
+
+const audio = $('#audio'), stage = $('#stage'), emblem = $('#emblem');
+let mode = 'replay', next = 0, last = 0, tail = null, desktop = null;
+const now = () => mode === 'replay' ? audio.currentTime : Date.now() / 1000;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const status = (text) => { $('#status').textContent = text; };
+
+function restart() {
+  audio.currentTime = 0;
+  next = last = 0;
+  reset(HINT);
+}
+function toReplay() {
+  if (tail) tail.kill().catch(() => {});
+  tail = null;
+  mode = 'replay';
+  status('');
+  paint();
+  restart();
+}
+function paint() {
+  const playing = mode === 'replay' && !audio.paused;
+  $('#ico').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
+  $('#playtxt').textContent = playing ? 'Pause' : audio.ended ? 'Play again' : 'Play';
+  $('#play').setAttribute('aria-label', $('#playtxt').textContent);
+  $('#follow').textContent = tail ? 'Stop following' : 'Follow live';
+  $('#note').hidden = $('#clock').hidden = mode !== 'replay';
+}
+$('#play').onclick = () => {
+  if (mode !== 'replay') toReplay();
+  if (!audio.paused) return audio.pause();
+  if (audio.ended) restart();
+  audio.play().catch((e) => status('The audio would not play: ' + e.message));
+};
+$('#again').onclick = () => {
+  if (mode !== 'replay') toReplay();
+  restart();
+  audio.play().catch((e) => status('The audio would not play: ' + e.message));
+};
+audio.onplay = audio.onpause = audio.onended = () => { paint(); wake(); };
+function full() {
+  const d = document;
+  (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {});
+}
+$('#full').onclick = full;
+
+// Live: in the installed desktop app, follow the file that `S2S_EVENTS=... bash run.sh` writes.
+async function follow() {
+  if (tail) return toReplay();
+  let st;
+  try { st = (await desktop.permissions.request(['full-access']))['full-access']; } catch (e) { st = e.message; }
+  if (st !== 'granted') return status(st === 'denied' ? 'Full access was refused, so the app cannot read the event file. The app menu has its permissions.' : `Full access is not available here (${st}).`);
+  let path = $('#path').value.trim() || PATH;
+  try { localStorage.setItem('s2s-events', path); } catch {}
+  if (path.startsWith('~/')) path = (await desktop.os.homedir()) + path.slice(1);
+  audio.pause();
+  mode = 'live';
+  reset(WAIT.replace(PATH, path));
+  let buf = '';
+  const proc = tail = desktop.childProcess.spawn('/usr/bin/tail', ['-n', '+1', '-F', path]);
+  proc.stdout.on('data', (chunk) => {
+    if (tail !== proc) return;  // a follow that was stopped: its last output is not this session's
+    const lines = (buf + chunk).split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      let ev;
+      try { ev = JSON.parse(line); } catch { continue; }
+      if (!ev || typeof ev.e !== 'string') continue;
+      const t = Number.isFinite(ev.t) ? ev.t : now();
+      if ((ev.e === 'mic' || ev.e === 'out') && now() - t > 0.5) continue;  // catching up: old levels animate nothing
+      handle(ev, t);
+    }
+    status('Following ' + path);
+  });
+  proc.stderr.on('data', (c) => tail === proc && status(/No such file/.test(c) ? `Waiting for ${path}` : String(c).trim()));
+  proc.on('error', (e) => { if (tail === proc) { tail = null; status('Could not follow the file: ' + e.message); paint(); } });
+  proc.on('exit', () => { if (tail === proc) { tail = null; status('Stopped following'); paint(); } });
+  status('Following ' + path);
+  paint();
+}
+$('#follow').onclick = follow;
+async function icon() {  // the app's own Dock icon: the emblem on a white tile
+  const img = await createImageBitmap(await (await fetch('logo.webp')).blob(), 436, 266, 1128, 1088);
+  const c = Object.assign(document.createElement('canvas'), {width: 256, height: 256}), g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.roundRect(0, 0, 256, 256, 56);
+  g.fill();
+  g.drawImage(img, 24, 27, 208, 201);
+  return c.toDataURL('image/png');
+}
+(async () => {
+  try { desktop = await window.claude?.use?.('desktop'); } catch {}
+  if (desktop?.childProcess) {
+    try { $('#path').value = localStorage.getItem('s2s-events') || PATH; } catch {}
+    $('#path').hidden = $('#follow').hidden = false;
+    icon().then((png) => desktop.app.dock.setIcon(png)).catch(() => {});
+    return;
+  }
+  const st = await desktop?.install?.state?.().catch(() => null);
+  const open = st === 'installed' && desktop.install.open;
+  if (st !== 'available' && !open) return;
+  const b = $('#install');
+  b.textContent = open ? 'Open the app for live mode' : 'Install as app for live mode';
+  b.hidden = false;
+  b.onclick = () => desktop.install[open ? 'open' : 'request']().catch((e) => status(e.message));
+})();
+
+// Recording: the bar and the pointer go away while it plays; any move or key brings them back.
+let idle;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idle);
+  idle = setTimeout(() => (!audio.paused || tail) && document.body.classList.add('idle'), 2500);
+}
+addEventListener('pointermove', wake);
+addEventListener('keydown', (e) => {
+  wake();
+  if (e.target.closest('input,button')) return;
+  if (e.key === 'f' || e.key === 'F') full();
+  else if (mode !== 'replay') return;  // a stray key must not end a live recording
+  else if (e.code === 'Space') { e.preventDefault(); $('#play').click(); }
+  else if (e.key === 'r' || e.key === 'R') $('#again').click();
+});
+
+const sm = {mic: 0, out: 0, tilt: 0};
+let prev = performance.now(), shown = '', blinkAt = 2;
+function frame(ms) {
+  const dt = Math.min(0.1, (ms - prev) / 1000), T = ms / 1000;
+  prev = ms;
+  const t = now();
+  if (mode === 'replay') {
+    if (t < last - 0.05) { next = 0; reset(HINT); }
+    last = t;
+    while (next < REPLAY.length && REPLAY[next].t <= t && (t > 0 || !audio.paused)) handle(REPLAY[next], REPLAY[next++].t);
+    $('#clock').textContent = `${fmt(t)} / ${fmt(audio.duration || 0)}`;
+  }
+  reveal(t);
+  const st = state(t);
+  if (st !== shown) {
+    stage.className = shown = st;
+    $('#label').textContent = LABELS[st];
+  }
+  const a = 1 - Math.exp(-dt * 14);
+  sm.mic += (S.mic - sm.mic) * a;
+  sm.out += (S.out - sm.out) * a;
+  S.mic = Math.max(0, S.mic - dt * 3);  // levels come as events: between them they fall away
+  S.out = Math.max(0, S.out - dt * 3);
+  if (still.matches) {
+    emblem.style.transform = '';
+    BARS.forEach((o) => bar(o, o.len));
+  } else {
+    const m = sm.mic, o = sm.out, since = t - S.stopAt;
+    sm.tilt += ((st === 'hearing' ? -2.2 * (0.4 + m) : 0) - sm.tilt) * Math.min(1, dt * 8);
+    const x = st === 'stopped' ? Math.sin(since * 55) * (1 - since / 0.6) * 1.4 : 0;
+    const y = st === 'off' || st === 'wait' ? 0 : Math.sin(T * 1.3) * 0.7;
+    emblem.style.transform = `translate(${x}%,${y}%) rotate(${sm.tilt}deg) scale(${1 + o * (st === 'speaking' ? 0.045 : 0.02)})`;
+    for (const b of BARS) {
+      const w = 0.75 + 0.25 * Math.sin(T * 10 + b.j * 1.9 + b.side), lv = st === 'hearing' ? m : o;
+      let len = b.len;
+      if (st === 'hearing' || st === 'speaking') len = b.len * (0.55 + 0.25 * lv) + lv * (30 + b.len * 0.6) * w;
+      else if (st === 'thinking') len = b.len * (0.8 + 0.2 * Math.sin(T * 5 - b.j * 0.8)) + 10 * (1 + Math.sin(T * 5 - b.j * 0.8));
+      else if (st === 'listening') len = b.len * (1 + 0.06 * Math.sin(T * 2.2 + b.j * 0.9));
+      else if (st === 'stopped' || st === 'error') len = b.len * 0.35;
+      bar(b, Math.max(0, len));
+    }
+    if (T > blinkAt) {
+      emblem.classList.remove('blink');
+      void emblem.offsetWidth;
+      emblem.classList.add('blink');
+      blinkAt = T + 2.5 + Math.random() * 3.5;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+reset(HINT);
+paint();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

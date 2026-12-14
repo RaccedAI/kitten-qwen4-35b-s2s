@@ -3,7 +3,7 @@
 Only the small Silero VAD and the echo canceller are loaded; the isolator, ASR, LLM and TTS are stubbed.
 Takes about 30 s: the conversation checks run a scripted mic stream at four times real time.
 """
-import queue, threading, time
+import json, queue, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -298,6 +298,32 @@ said = drive(*TURN, cues=CUES)
 assert phases() == [0.625] and len(said) == 1, (phases(), said)  # a failed turn is heard to fail
 s2s.llm_tokens = lambda messages, max_tokens=200: iter(["One two three four. ", "Five six seven eight."])
 
+# --- emit(): what a live display (S2S_EVENTS) is told, in order --------------------------------------------------------
+got, emit = [], s2s.emit
+s2s.emit = lambda e, **fields: got.append((e, fields))
+try:
+    drive(*TURN[:2], (1.6, QUIET, N), (1, SPEECH, N), (7, QUIET, N), barge=s2s.BARGE_S)  # talked over, then answered
+finally:
+    s2s.emit = emit
+json.dumps(got)                                       # plain JSON: no numpy numbers
+order = [(e, f.get("text", "")[:5]) for e, f in got if e in ("ready", "commit", "you", "say", "barge")]
+assert order == [("ready", ""), ("commit", ""), ("you", "heard"), ("say", "One t"), ("barge", ""), ("commit", ""),
+                 ("you", "heard"), ("say", "One t"), ("say", "Five ")], order  # "you" only once its turn is committed
+assert [e for e, _ in got].count("first") == 2 and all(f["s"] == 2.15 for e, f in got if e == "say"), got  # 2 s + pause
+assert all(f["took"] == [0.0, 0.0] for e, f in got if e == "you"), got  # isolation (0: skipped) and ASR seconds
+assert any(e == "mic" and f["p"] >= 0.5 for e, f in got) and any(e == "out" and f["v"] > 0 for e, f in got)
+log = Path(tempfile.mkdtemp()) / "events.jsonl"
+log.write_text("the last session\n")
+s2s.EVENT_LOG, writer = str(log), threading.Thread(target=s2s._write_events)
+writer.start()
+s2s.emit("ready")
+s2s.emit("you", text="hello")
+s2s._events.put(None)
+writer.join(2)
+s2s.EVENT_LOG = None
+assert [json.loads(line) | {"t": 0} for line in log.read_text().splitlines()] == \
+    [{"t": 0, "e": "ready"}, {"t": 0, "e": "you", "text": "hello"}], log.read_text()  # a new file, line by line
+
 # --- reply(): a reply that is stopped hangs up on the LLM server, which then stops writing ----------------------------
 class Slow(BaseHTTPRequestHandler):
     """A chat-completions server that streams a word every 20 ms and notes when the client goes away."""
@@ -559,7 +585,7 @@ except RuntimeError as e:
 
 print("ok: turn events, real-audio endpointing, comma splits, voice markup, playback gating, the sound files, phase sounds in the "
       "player and in a conversation, turning the reply down, history after cancel, barge-in and typed input, cutting "
-      "in while it thinks, hanging up on the LLM, a voice stopped mid-sentence, "
+      "in while it thinks, the event log for a live display, hanging up on the LLM, a voice stopped mid-sentence, "
       "mood carry-over and raw history, compaction and the hard cut, idle summary after a barge-in, echo "
       "cancellation on a synthetic room at 16 and 48 kHz, the blocked-mic check, the voice server round trip, the "
       "ASR server request, marks kept, when to isolate, the silence gate, isolator out of memory")

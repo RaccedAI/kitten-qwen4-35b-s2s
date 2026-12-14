@@ -352,6 +352,7 @@ As `nvidia-smi` reports it, with 1 GB as 1,024 MiB, the unit the cards are named
 | `S2S_VOICE` | `Claire` (expressive voice), `Serena` (nano) | a voice of the model in use; for the nano: Eleanor, Martha, Serena, Iris, Grace, Edith, Otis, Vincent, Max, Danny |
 | `S2S_TTS` | `models/kitten-tts-2` | `models/kitten-tts-2-nano` for the fast voice; another KittenTTS folder or Hugging Face repo id also works. Set to `models/kitten-tts-2`, it keeps the expressive voice where `run.sh` would switch to the nano one (see `VOICE_MIB`) |
 | `S2S_CUES` | unset: the phase sounds in `sounds/` are played | `0` = no phase sounds |
+| `S2S_EVENTS` | unset: nothing is logged | a file that gets one JSON line per moment of a live conversation (what was heard, each sentence as it starts playing, interruptions, errors, the levels of both voices), for a live display. `demo/index.html` is one: the animated logo and the transcript. Published as a claude.ai artifact with `logo.webp`, `demo/session.wav` and `demo/session.jsonl` beside it, it follows this file once installed as a desktop app from the Claude desktop app, and elsewhere replays that session: a conversation about GTA 6 that `bash run.sh demo/render.py` had the pipeline hold in real time, with the user's lines scripted and synthetic |
 | `S2S_ISOLATE` | unset: isolate noisy turns | `0` = never isolate |
 | `S2S_LLM` | `http://127.0.0.1:8096/v1/chat/completions` | any OpenAI-compatible chat endpoint |
 | `S2S_MODEL` | `qwen4:35b-a3b` | model name sent to that endpoint (llama-server ignores it) |
@@ -398,7 +399,7 @@ bash run.sh bench/bench_tts.py         # on NVIDIA: the same texts through the v
 .venv/bin/python bench/bench_asr.py models/kitten-asr-small-enhanced mps
 ```
 
-`test_s2s.py` covers turn events, real-audio endpointing, comma splits, voice markup, playback gating, the phase sounds in the player and in a conversation, turning the reply down and back up, history after a cancel, barge-in and typed input, a voice stopped mid-sentence, mood carry-over and raw history, compaction and the hard cut, the idle summary after a barge-in, echo cancellation on a synthetic room at 16 and 48 kHz, the blocked-mic check, the voice server round trip, the ASR server request, marks kept, when to isolate, the silence gate, and the isolator running out of memory.
+`test_s2s.py` covers turn events, real-audio endpointing, comma splits, voice markup, playback gating, the phase sounds in the player and in a conversation, turning the reply down and back up, history after a cancel, barge-in and typed input, the event log for a live display, a voice stopped mid-sentence, mood carry-over and raw history, compaction and the hard cut, the idle summary after a barge-in, echo cancellation on a synthetic room at 16 and 48 kHz, the blocked-mic check, the voice server round trip, the ASR server request, marks kept, when to isolate, the silence gate, and the isolator running out of memory.
 
 ## Licenses and credits
 

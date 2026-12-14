@@ -10,7 +10,8 @@
 Env: S2S_VOICE, S2S_ASR and S2S_TTS (a model folder or Hugging Face repo id), S2S_LLM (chat-completions URL), S2S_MODEL,
      S2S_ASR_URL (chat-completions URL of a llama-server holding the ASR as GGUF: it transcribes instead of torch),
      S2S_TTS_URL (URL of a tts_server.py, the expressive voice on vLLM: it speaks instead of torch; run.sh sets it
-     on Linux with an NVIDIA GPU), S2S_ISOLATE=0 (skip the voice isolator) and S2S_CUES=0 (no phase sounds).
+     on Linux with an NVIDIA GPU), S2S_ISOLATE=0 (skip the voice isolator), S2S_CUES=0 (no phase sounds) and
+     S2S_EVENTS=FILE (a live conversation, one JSON line per moment of it, for a display such as demo/index.html).
      The fast fallback voice: S2S_TTS=models/kitten-tts-2-nano (its own default voice; emotion tags are removed).
 """
 import base64, collections, io, itertools, json, math, os, queue, re, sys, threading, time
@@ -25,6 +26,7 @@ ASR_URL = os.environ.get("S2S_ASR_URL")  # set: that server transcribes and the 
 TTS = os.environ.get("S2S_TTS") or str(ROOT / CFG["tts"]["path"])  # the one place the voice is picked; nano: "tts_fast"
 TTS_URL = os.environ.get("S2S_TTS_URL")  # set: that server speaks for the expressive voice, which is not loaded here
 VOICE = os.environ.get("S2S_VOICE")  # unset: the voice config.json names for the model loaded
+EVENT_LOG = os.environ.get("S2S_EVENTS")  # set: a live conversation is written there for a display, see emit()
 LLM = os.environ.get("S2S_LLM", "http://127.0.0.1:8096/v1/chat/completions")
 MODEL = os.environ.get("S2S_MODEL", "qwen4:35b-a3b")  # llama-server ignores the name; Ollama and LM Studio need one
 LANGUAGE = "English"  # the bundled voice is English; telling the ASR saves it a guess
@@ -90,6 +92,36 @@ CUE_GAIN = 1.0               # loudness of the phase sounds in sounds/ next to t
 
 class Stopped(Exception):
     """The reply being synthesized was interrupted or overtaken."""
+
+
+_events = queue.SimpleQueue()
+
+
+def emit(e, **fields):
+    """Note a moment of a live conversation in S2S_EVENTS, as one JSON line: demo/index.html follows the file.
+
+    loading, ready; soft, cancel, commit, duck, unduck, barge (from turns()); you (what was heard, once its turn is
+    committed); first (seconds to first audio); say (a sentence starts playing, with its length in seconds); mic and out
+    (levels, while speech is heard or something plays); error; summary. It only queues: the audio callback calls it.
+    """
+    if EVENT_LOG:
+        _events.put({"t": round(time.time(), 3), "e": e, **fields})
+
+
+def _write_events():
+    Path(EVENT_LOG).unlink(missing_ok=True)  # a new file, not a truncated one: `tail -F` reads it from the top
+    with open(EVENT_LOG, "w", buffering=1) as f:
+        for event in iter(_events.get, None):
+            f.write(json.dumps(event) + "\n")
+
+
+if EVENT_LOG:
+    threading.Thread(target=_write_events, daemon=True).start()
+
+
+def loudness(x):
+    """A block's RMS, for emit(): what a display draws the voices with."""
+    return round(float(np.sqrt(np.mean(np.square(x)))), 4)
 
 
 def llm_tokens(messages, max_tokens=1000):
@@ -329,14 +361,17 @@ class Player:
             else:
                 self.q.append([gen, None, wav, 0])
 
-    def say(self, gen, line):
-        """Print a line belonging to an attempt: now if it is committed, otherwise when it is."""
+    def say(self, gen, line, event=None):
+        """Print a line belonging to an attempt: now if it is committed, otherwise when it is. `event`: emit()'s
+        arguments, sent with the line, so a display shows only what was committed."""
         with self.lock:
             held = gen not in self.committed
             if held:
-                self.lines.append((gen, line))
+                self.lines.append((gen, line, event))
         if not held:
             print(line)
+            if event:
+                emit(**event)
 
     def commit(self, gen):
         with self.lock:
@@ -347,9 +382,11 @@ class Player:
             # Nothing to say yet: mark the wait. A reply that is ready starts at once and needs no mark.
             if "heard" in self.cues and not any(i[0] == gen for i in self.q):
                 self.q.appendleft([gen, None, self.cues["heard"], 0])
-            lines, self.lines = [line for g, line in self.lines if g == gen], []
-        for line in lines:
+            lines, self.lines = [(line, event) for g, line, event in self.lines if g == gen], []
+        for line, event in lines:
             print(line)
+            if event:
+                emit(**event)
 
     def flush(self):
         with self.lock:
@@ -377,6 +414,7 @@ class Player:
                     continue
                 if pos == 0 and text is not None:
                     self.heard.setdefault(gen, []).append(item)
+                    emit("say", text=text, s=round(len(wav) / self.sr, 2))
                 k = min(len(out) - i, len(wav) - pos)
                 out[i:i + k] = wav[pos:pos + k]
                 item[3], i = pos + k, i + k
@@ -389,6 +427,7 @@ class Player:
                 self.level = level
             if i:
                 self.t_sound = time.monotonic()
+                emit("out", v=loudness(out))
             if spoke:  # not a fade-out, which belongs to the attempt that was cut, and not a cue
                 self.t_last = self.t_sound
                 self.t_first = self.t_first or self.t_last
@@ -599,6 +638,7 @@ class S2S:
         was = size(self.history)
         self.history[:i] = [{"role": "system", "content": f"{SYSTEM}\n\nSummary of the conversation so far: {summary}"}]
         print(f"     [summarized: about {was} -> {size(self.history)} tokens]")
+        emit("summary", before=was, after=size(self.history))
         for _ in llm_tokens(self.history + [{"role": "user", "content": "Hi"}], max_tokens=1):
             pass  # the server re-reads the shorter prompt now, not when the user next speaks
         return True
@@ -648,6 +688,7 @@ def converse(bot, frames, player, complete=lambda audio: True, barge=0.0, typed=
     overtaken (player.gen moved on) stops at its next checkpoint; the ASR itself cannot be interrupted.
     """
     jobs = queue.Queue()
+    emit("ready")
 
     def work():
         prev = before = tried = None  # the last attempt, the history as it was before it, and the last compact() try
@@ -688,8 +729,9 @@ def converse(bot, frames, player, complete=lambda audio: True, barge=0.0, typed=
                 prev, before = gen, list(bot.history)
                 try:
                     heard = x if isinstance(x, str) else bot.hear(x)
-                    if not isinstance(x, str):
-                        player.say(gen, f"you: {heard}  {bot.timing()}")
+                    if not isinstance(x, str):  # the event says how long isolation (0: skipped) and the ASR took
+                        took = [round(seconds, 2) for seconds in bot.took]
+                        player.say(gen, f"you: {heard}  {bot.timing()}", heard and {"e": "you", "text": heard, "took": took})
                     for s, wav in bot.reply(heard, stop=lambda: gen != player.gen):
                         if player.sr != bot.sample_rate:
                             from scipy.signal import resample_poly
@@ -700,6 +742,7 @@ def converse(bot, frames, player, complete=lambda audio: True, barge=0.0, typed=
                     player.cue("over", gen)  # behind the reply; never heard if this attempt was cut or overtaken
                 except Exception as e:  # one failed turn must not end the conversation
                     print(f"[turn failed: {e!r}]")
+                    emit("error", text=repr(e))
                     player.cue("error", gen)
             player.pending.discard(gen)
 
@@ -717,15 +760,21 @@ def converse(bot, frames, player, complete=lambda audio: True, barge=0.0, typed=
     def tagged():
         nonlocal t_end
         for x, p in frames:
+            if p >= VAD_OFF:
+                emit("mic", v=loudness(x), p=round(p, 2))
             while typed is not None and not typed.empty():  # a typed line is a finished turn
-                attempt(typed.get())
+                line = typed.get()
+                emit("you", text=line, typed=True)
+                attempt(line)
                 player.commit(player.gen)
             if t_end and player.gate == player.gen and player.t_first:  # this turn's reply has started
                 print(f"     [first audio {player.t_first - t_end:.2f}s after you stopped]")
+                emit("first", s=round(player.t_first - t_end, 2))
                 t_end = None
             yield x, p, player.speaking(cues=not barge)  # deaf while it speaks: deaf to its own cues too
 
     for event, audio in turns(tagged(), complete, barge, **policy):
+        emit(event)
         if event == "soft":
             attempt(audio)
             t_end = time.monotonic() - policy.get("soft", SOFT_S)
@@ -804,6 +853,7 @@ def main():
     if len(args) not in (0, 2) or flags - {"--headphones", "--no-interrupt"}:
         sys.exit(__doc__)
     print("loading models...")
+    emit("loading")
     bot = S2S()
 
     if args:  # one turn: a recording or a typed question in, a wav out
